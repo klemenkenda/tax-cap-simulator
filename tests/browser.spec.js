@@ -1,0 +1,75 @@
+import { test, expect } from '@playwright/test';
+
+test('dashboard, scenario editing, evidence, uncertainty, sharing and exports', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.setViewportSize({ width:1440, height:1050 });
+  await page.goto('./');
+  await expect(page.getByRole('heading', { name:'Can a tax cap pay for itself?' })).toBeVisible();
+  await expect(page.locator('tbody tr')).toHaveCount(5);
+  await expect(page.locator('tbody tr').first()).toContainText('2026');
+  await expect(page.locator('tbody tr').last()).toContainText('2030');
+  await page.screenshot({path:'test-results/dashboard-desktop.png',fullPage:true});
+  await page.getByRole('button', { name:/Grobelnik \/ optimistic/ }).click();
+  await expect(page.getByRole('button', { name:/Grobelnik \/ optimistic/ })).toHaveAttribute('aria-pressed','true');
+  await page.getByRole('button', { name:'Assumptions', exact:true }).click();
+  await page.getByRole('spinbutton',{name:'2026 static revenue loss numeric value'}).fill('180');
+  await expect(page.locator('.scenario-caption')).toContainText('Custom assumptions');
+  const exportPromise = page.waitForEvent('download');
+  await page.getByRole('button',{name:'Export scenario ↓'}).click();
+  const exported = await exportPromise;
+  expect(exported.suggestedFilename()).toBe('tax-cap-scenario-2026-2030.json');
+  const stream=await exported.createReadStream(); const chunks=[];
+  for await (const chunk of stream) chunks.push(chunk);
+  const json=JSON.parse(Buffer.concat(chunks).toString());
+  expect(json.assumptions.cost).toBe(180); expect(json.forecast.map(r=>r.year)).toEqual([2026,2027,2028,2029,2030]);
+  await page.getByRole('button',{name:'Copy scenario link'}).click();
+  expect(new URL(page.url()).searchParams.get('assumptions')).toContain('180');
+  await page.reload();
+  await page.getByRole('button',{name:'Assumptions',exact:true}).click();
+  await expect(page.getByRole('spinbutton',{name:'2026 static revenue loss numeric value'})).toHaveValue('180');
+  await page.locator('input[type=file]').setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from('{"schemaVersion":1,"assumptions":{}}')});
+  await expect(page.getByRole('status')).toContainText('Import failed');
+  await page.locator('input[type=file]').setInputFiles({name:'valid.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(json))});
+  await expect(page.getByRole('status')).toContainText('Scenario imported');
+  await page.getByRole('button',{name:'Evidence',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'The claimed mature annual surplus'})).toBeVisible();
+  await expect(page.locator('.evidence-card').first()).toContainText('Source claim');
+  await expect(page.locator('.evidence-card').first()).toContainText('Retrieved the published HTML');
+  await page.getByRole('button',{name:'Sensitivity',exact:true}).click();
+  await expect(page.locator('.tornado-row')).toHaveCount(15);
+  await expect(page.locator('tbody tr')).toHaveCount(15);
+  await page.getByRole('button',{name:'Monte Carlo',exact:true}).click();
+  await page.getByRole('slider',{name:/Uncertainty spread/}).focus();
+  await page.keyboard.press('Home');
+  await page.getByRole('button',{name:'Run simulation →'}).click();
+  await expect(page.getByText('Median five-year NPV',{exact:true})).toBeVisible();
+  const metrics = await page.locator('.metric>strong').allTextContents();
+  expect(metrics[1]).toBe(metrics[2]); expect(metrics[2]).toBe(metrics[3]);
+  await page.getByRole('slider',{name:/Uncertainty spread/}).focus();
+  await page.keyboard.press('End');
+  await expect(page.getByRole('status')).toContainText('Inputs changed');
+  await page.getByRole('button',{name:'Run simulation →'}).click();
+  await expect(page.getByText('Inputs changed.',{exact:false})).toHaveCount(0);
+  await page.screenshot({path:'test-results/monte-carlo-desktop.png',fullPage:true});
+  await page.getByRole('button',{name:'Methodology',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'A small, inspectable fiscal model.'})).toBeVisible();
+  await page.getByRole('button',{name:'Dashboard',exact:true}).click();
+  const csvPromise=page.waitForEvent('download');
+  await page.getByRole('button',{name:'Download CSV ↓'}).click();
+  expect((await csvPromise).suggestedFilename()).toBe('tax-cap-forecast-2026-2030.csv');
+  expect(errors).toEqual([]);
+});
+
+test('mobile layout, navigation and invalid shared state', async ({page}) => {
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('./?assumptions=invalid');
+  await expect(page.getByRole('status')).toContainText('invalid');
+  await expect(page.locator('body')).toHaveJSProperty('scrollWidth',390);
+  await page.getByRole('button',{name:'Dismiss message'}).click();
+  await page.screenshot({path:'test-results/dashboard-mobile.png',fullPage:true});
+  for(const name of ['Assumptions','Evidence','Sensitivity','Monte Carlo','Methodology','Dashboard']) {
+    await page.getByRole('button',{name,exact:true}).click();
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  }
+});
