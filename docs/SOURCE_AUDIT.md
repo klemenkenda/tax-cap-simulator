@@ -38,3 +38,18 @@ No verified Slovenian causal calibration was found for the article’s 75% domes
 Salary examples, legal thresholds, current legal status, AI theory, education costs and other contextual assertions in the article were not independently audited and are not numeric model inputs. This tool is a fiscal scenario exploration; it does not offer a legal or payroll calculation. The prior chat’s attribution to Azoulay was not carried forward: the identified article cites Jaravel et al. for its relevant death-of-collaborator claim.
 
 All scenario values, uncertainty floors and sampling choices are openly editable modelling assumptions. An unverified input is never relabelled as a fact because it appears in a preset or because its arithmetic reconciles.
+
+## Bulgaria 2008 comparison
+
+The **Bulgaria 2008** tab checks the optimistic elasticities against one historical episode. On 1 January 2008 Bulgaria replaced its 20/22/24% income-tax scale, which had a zero bracket, with a flat 10% ([Ministry of Finance presentation](https://minfin.bg/document/10885:1)). The contribution ceiling rose from BGN 1,400 ([SSA 2006](https://www.ssa.gov/policy/docs/progdesc/ssptw/2006-2007/europe/bulgaria.html)) to BGN 2,000 ([SSA 2008](https://www.ssa.gov/policy/docs/progdesc/ssptw/2008-2009/europe/bulgaria.html)). Above the ceiling, the net-of-tax rate rose from 0.76 to 0.90, or +18.4%. This matches the “~18%” input in Grobelnik’s note 19. The earlier fall in the top rate from 40% (2000) to 24% (2007) is taken from [Bogdanov (4liberty)](https://4liberty.eu/wp-content/uploads/2020/04/LATCHEZAR-BOGDANOV-AGAINST-THE-FLOW-CAN-BULGARIA-SURVIVE-PROGRESSIVE-COUNTERREVOLUTION.pdf). That source gives no year-by-year schedule.
+
+All series are Eurostat extracts retrieved 7 December 2026 and embedded in `src/data/bulgaria.js`:
+
+| Test | Data | Construction | Caveat |
+|---|---|---|---|
+| Emigration | `migr_pop1ctz`, `demo_gind` | Bulgarian and Romanian citizens resident in 13 destinations with complete 2002–2019 reporting, per 1,000 residents at home; linear 2002–07 trend | The UK, Greece, Turkey and the US are missing. Spain and Italy's crises weighed more on Romanians. |
+| Skilled workforce | `lfsa_egaed` (ISCED 5–8, age 25–64) | Deviation from a log-linear 2002–07 trend, relative to the EU-27 deviation; scored in 2012 | Bulgaria is break-flagged in 2003, 2005, 2006, 2008, 2010, 2011, 2014 and 2019. The 2014–18 rise relative to the EU (+6% to +8%) lies between breaks. |
+| Revenue | `gov_10a_taxag` D51A, `nama_10_gdp` D1 and B1GQ | Income tax as % of compensation of employees, against the 2005–07 average | D51A includes non-wage income. Romania changes in 2018, so its series stops at 2017. |
+| Fairness check | `isoc_sks_itspt` | ICT specialists, index 2008 = 100 | Descriptive only |
+
+The optimistic path is an illustration built from the article's own parameters. The domestic elasticity of 0.25 × 18.4% gives a 4.6% retention effect, phased in over five years. For revenue, the 1.95× ratio of dynamic receipts to static cost (notes 19–20) is phased in over five years. The static cost is calibrated so that the path matches the observed 2008 ratio. These are observational comparisons with major confounders: the 2008–09 crisis, EU accession in 2007 and the 2014 labour-market openings. They are not causal estimates. Bulgaria's cut was broad and Bulgaria is poorer than Slovenia, so the comparison tests the transferability of the elasticities and the self-financing claim. It does not test the Slovenian cap directly.

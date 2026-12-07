@@ -26,6 +26,7 @@ The preview serves the production bundle at `http://127.0.0.1:4173/tax-cap-simul
 - Dashboard with annual fiscal bridge, scenario comparisons, break-even worker count and an auditable five-year table.
 - Editable assumptions, numeric controls and four presets: Grobelnik/optimistic, realistic baseline, skeptical and deliberately anti-cap biased.
 - Evidence panel distinguishing verified research, source estimates, source claims, unresolved claims and adjustable assumptions.
+- Bulgaria 2008 comparison: the optimistic elasticities checked against Bulgaria's flat tax (the same +18% net-of-tax shock for top earners). It covers emigration, skilled employment and income-tax revenue against pre-2008 trends and Romania, using static Eurostat data.
 - One-at-a-time sensitivity analysis with displayed bounds for every input.
 - Seeded Monte Carlo simulation: 1,000–20,000 draws, triangular distributions, adjustable uncertainty spread, NPV histogram, conditional positive share and annual percentile bands.
 - CSV forecast export; JSON export of assumptions, forecasts, evidence and current simulation; validated JSON assumption import; shareable assumption URLs.

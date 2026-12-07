@@ -36,6 +36,11 @@ test('dashboard, scenario editing, evidence, uncertainty, sharing and exports', 
   await expect(page.getByRole('heading',{name:'The claimed mature annual surplus'})).toBeVisible();
   await expect(page.locator('.evidence-card').first()).toContainText('Source claim');
   await expect(page.locator('.evidence-card').first()).toContainText('Retrieved the published HTML');
+  await page.getByRole('button',{name:'Bulgaria 2008',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Bulgaria 2008: did the optimism hold?'})).toBeVisible();
+  await expect(page.locator('.metric>strong').last()).toHaveText('0 of 3');
+  await expect(page.locator('.scenario-section')).toHaveCount(0);
+  await page.screenshot({path:'test-results/bulgaria-desktop.png',fullPage:true});
   await page.getByRole('button',{name:'Sensitivity',exact:true}).click();
   await expect(page.locator('.tornado-row')).toHaveCount(15);
   await expect(page.locator('tbody tr')).toHaveCount(15);
@@ -68,7 +73,7 @@ test('mobile layout, navigation and invalid shared state', async ({page}) => {
   await expect(page.locator('body')).toHaveJSProperty('scrollWidth',390);
   await page.getByRole('button',{name:'Dismiss message'}).click();
   await page.screenshot({path:'test-results/dashboard-mobile.png',fullPage:true});
-  for(const name of ['Assumptions','Evidence','Sensitivity','Monte Carlo','Methodology','Dashboard']) {
+  for(const name of ['Assumptions','Evidence','Bulgaria 2008','Sensitivity','Monte Carlo','Methodology','Dashboard']) {
     await page.getByRole('button',{name,exact:true}).click();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   }

@@ -57,3 +57,37 @@ test('invalid inputs and simulation settings are rejected', () => {
   assert.throws(()=>monteCarlo(base,{runs:99})); assert.throws(()=>monteCarlo(base,{spread:101}));
   assert.ok(toCSV(forecast(base)).startsWith('year,retained,attracted'));
 });
+
+import { netOfTaxChange, predictedDomesticGain, optimism, fillGaps, fitTrend, emigrationTest, skillsTest, revenueTest, bulgariaScorecard, raw, panelCountries } from '../src/data/bulgaria.js';
+test('Bulgaria: the 2008 shock matches the article’s ~18% net-rate change', () => {
+  near(netOfTaxChange, 0.9 / 0.76 - 1); assert.ok(netOfTaxChange > 0.18 && netOfTaxChange < 0.19);
+  near(predictedDomesticGain, 0.25 * netOfTaxChange);
+  near(optimism.gainToCost, (630 * 217750 + 1000 * 148870) / 147e6);
+});
+test('Bulgaria: helpers interpolate single gaps and fit exact lines', () => {
+  assert.deepEqual(fillGaps([1, null, 3, null]), [1, 2, 3, null]);
+  const f = fitTrend([1, 2, 3], [2, 4, 6]); near(f(10), 20);
+  const g = fitTrend([0, 1, 2], [1, Math.E, Math.E ** 2], true); near(g(3), Math.E ** 3);
+});
+test('Bulgaria: series are complete and aligned', () => {
+  for (const c of panelCountries) { assert.equal(raw.abroadBG[c].length, 18); assert.equal(fillGaps(raw.abroadBG[c]).filter(v => v == null).length, 0); assert.equal(fillGaps(raw.abroadRO[c]).filter(v => v == null).length, 0); }
+  for (const k of ['pitBG', 'wagesBG', 'gdpBG', 'pitRO', 'wagesRO']) assert.equal(raw[k].length, 25);
+  const r = revenueTest(); assert.ok(Math.abs(r.BG[r.years.indexOf(2007)] - 897.7 / 10443.2 * 100) < 1e-9);
+});
+test('Bulgaria: optimistic revenue path is calibrated to 2008 and ends above the baseline', () => {
+  const r = revenueTest(), i = y => r.years.indexOf(y);
+  near(r.predicted[i(2008)], r.BG[i(2008)]);
+  near(r.predicted[i(2012)], r.baseline + (optimism.gainToCost - 1) * r.staticCost);
+  near(r.predicted[i(2020)], r.predicted[i(2012)]);
+  assert.equal(r.predicted[i(2007)], null);
+});
+test('Bulgaria: scorecard reflects the observed data', () => {
+  const s = bulgariaScorecard(), e = emigrationTest(), k = skillsTest();
+  assert.ok(s.emigration.after > s.emigration.before && s.emigration.later > s.emigration.after);
+  assert.ok(e.BG.deviation(2019) > 0 && e.RO.deviation(2019) < 0);
+  assert.ok(s.skills.relative2012 < 0 && s.skills.later[1] > predictedDomesticGain);
+  assert.equal(k.years.length, k.BG.length);
+  assert.ok(s.revenue.actual2012 < s.revenue.baseline && s.revenue.actual2024 < s.revenue.baseline);
+  assert.ok(s.revenue.shortfallVsBaseline < -2000 && s.revenue.shortfallVsBaseline > -2400);
+  assert.equal([s.emigration.pass, s.skills.pass, s.revenue.pass].filter(Boolean).length, 0);
+});
